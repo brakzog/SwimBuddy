@@ -231,6 +231,11 @@ class JellyfishService {
   }) async {
     // Une seule clause Firestore volontairement : pas besoin d'index composite
     // pour la V1, on filtre ensuite localement sur reportedAt et la distance.
+    //
+    // Limite de 300 : plafond de lectures par récupération, tous pays
+    // confondus. Seuls les documents renvoyés sont lus, donc la baisser
+    // n'économise rien tant qu'elle n'est pas atteinte. Si elle l'est, le tri
+    // croissant garde les signalements les plus anciens et ignore les récents.
     final snapshot = await _firestore
         .collection(_collection)
         .where('expiresAt', isGreaterThan: Timestamp.fromDate(now))
