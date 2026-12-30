@@ -1,6 +1,6 @@
 # ROADMAP SwimTracker
 
-État au 2026-12-30 : la version 1.1.1 est en production (réponse de Julien, sans détail par store). Tag `1.1.1` posé sur le commit `e43cc14` (`pubspec.yaml` en `1.1.1+60`). `master` est sur ce commit. Étape A6 (1.1.2) fusionnée dans `develop` par Julien. Étape A1 codée sur `feature/a1-lectures-firestore`, poussée, à tester et à fusionner dans `develop` par Julien. Étape A7 (statut "favorable" sans vérification) à faire sur une branche à part. Les branches `fixJellyApi` et `fixGps` ont été supprimées par Julien.
+État au 2026-12-30 : la version 1.1.1 est en production (réponse de Julien, sans détail par store). Tag `1.1.1` posé sur le commit `e43cc14` (`pubspec.yaml` en `1.1.1+60`). `master` est sur ce commit. Étape A6 (1.1.2) fusionnée dans `develop` par Julien. Étape A1 (1.1.2) fusionnée dans `develop` par Julien. Étape A2 (interrupteur) codée sur `feature/a2-interrupteur-diagnostics`, poussée, à tester et à fusionner dans `develop` par Julien ; plantage de test en console à faire par Julien. Étape A7 (statut "favorable" sans vérification) à faire sur une branche à part. Les branches `fixJellyApi` et `fixGps` ont été supprimées par Julien.
 
 Dépôt : https://github.com/brakzog/SwimBuddy (public). Organisation Git : gitflow (sections 0 et 3).
 
@@ -129,8 +129,8 @@ Version actuelle : 1.1.1. Ne jamais publier un numéro inférieur ou égal à ce
 
 **A2. Crashlytics et Performance : validation et interrupteur** (1.1.2)
 - [x] Code présent (Crashlytics, `ObservabilityService`, Performance, plugins Gradle). Ne pas le refaire.
-- [ ] Interrupteur dans Réglages pour couper l'envoi des rapports de plantage et des mesures de performance. Vérifier dans la doc FlutterFire et Firebase les méthodes exactes pour désactiver la collecte (ne pas les deviner), mémoriser le choix dans `PrefsService`, l'appliquer au démarrage avant toute collecte. Activé par défaut. Texte du réglage en français, prévu pour l'anglais en 1.1.3.
-- [ ] Contrôler que `recordNonFatal` n'envoie aucune donnée personnelle : relire `jellyfish_service.dart` et `health_service.dart` ; le texte des exceptions peut contenir des URL avec coordonnées.
+- [x] Interrupteur dans Réglages pour couper l'envoi des rapports de plantage et des mesures de performance. Vérifier dans la doc FlutterFire et Firebase les méthodes exactes pour désactiver la collecte (ne pas les deviner), mémoriser le choix dans `PrefsService`, l'appliquer au démarrage avant toute collecte. Activé par défaut. Texte du réglage en français, prévu pour l'anglais en 1.1.3. Fait : section Confidentialité, ligne "Rapports de plantage et de performance", `ObservabilityService.setEnabled` (`setCrashlyticsCollectionEnabled`, `setPerformanceCollectionEnabled`, `deleteUnsentReports`). Les SDK gardent le choix d'un lancement à l'autre ; pour Crashlytics, la coupure native s'applique au lancement suivant, les envois faits depuis Dart sont bloqués tout de suite.
+- [x] Contrôler que `recordNonFatal` n'envoie aucune donnée personnelle : relire `jellyfish_service.dart` et `health_service.dart` ; le texte des exceptions peut contenir des URL avec coordonnées. Fait : seuls le type et le code de l'erreur sont envoyés, avec un contexte technique (statut HTTP, fournisseur). Les erreurs non interceptées gardent leur texte d'origine.
 - [ ] Vérifier dans la console Firebase qu'un plantage de test (forcé temporairement, puis retiré) remonte depuis un build Play et un build TestFlight, et que les symboles iOS sont lisibles. Julien a coché la vérification de la configuration Codemagic sans détail : lui demander le résultat avant de supposer que les symboles sont envoyés.
 - Impact stores : Play, Sécurité des données : journaux de plantage et diagnostics passent de "obligatoire" à "facultatif" quand l'interrupteur est publié (Google exige que tous les utilisateurs puissent refuser). Politique de confidentialité : déjà rédigée pour cet interrupteur. Coût : à confirmer sur la page de tarification Firebase avant toute montée de plan.
 
@@ -255,7 +255,7 @@ Julien publie lui-même sur ses comptes. Claude Code ne poste rien.
 - Permission de position : seule la position approximative est demandée ; météo marine et méduses fonctionnent.
 - Alertes méduses sur l'accueil ; notifications à l'ouverture ou au retour au premier plan.
 - Signalement de méduses : la position enregistrée dans Firestore est arrondie.
-- Interrupteur Crashlytics et Performance : coupé, aucun rapport n'arrive dans la console après un plantage de test.
+- Interrupteur Crashlytics et Performance : coupé puis app relancée, aucun rapport n'arrive dans la console après un plantage de test.
 - Bouton d'import absent de l'Historique.
 - Suppression de compte avec réauthentification Google ; vérifier dans Firestore et Firebase Auth.
 - Version affichée dans Réglages égale à la version de `pubspec.yaml`.
@@ -280,4 +280,5 @@ Julien publie lui-même sur ses comptes. Claude Code ne poste rien.
 - 2026-12-30 : A6, dernier complément : bouton de signalement bloqué pendant la recherche de position ("Recherche de votre position"). `flutter analyze` inchangé (24 avertissements et infos, aucune erreur). Étape A7 ajoutée pour le statut "favorable" sans vérification et les distances de la notification.
 - 2026-12-30 : A1 codée sur `feature/a1-lectures-firestore` (non fusionnée) : une seule récupération des méduses par ouverture, résultat gardé 5 minutes, requête Firestore inchangée. `flutter analyze` : 24 avertissements et infos, identiques à `develop`, aucune erreur (Flutter local 3.47.2). Limite connue : cache non lié à la position pendant 5 minutes. Reste : tests sur appareils.
 - 2026-12-30 : Codemagic fixé sur Flutter 3.47.9, build 89 Android OK (information de Julien).
+- 2026-12-30 : A2 codée sur `feature/a2-interrupteur-diagnostics` (non fusionnée) : interrupteur Crashlytics et Performance dans Réglages, activé par défaut, appliqué au démarrage avant les gestionnaires d'erreurs ; messages d'erreur bruts retirés des envois ; écran "Paramètres" renommé "Réglages", comme dans la politique. `flutter analyze` : 24 avertissements et infos, identiques à `develop`, aucune erreur (Flutter local 3.47.2). Écarts à traiter en A5 : la politique ne cite que les plantages alors que des erreurs sans plantage sont aussi envoyées, et la température de l'eau lue dans Apple Santé manque dans sa liste. Reste : tests sur appareils, plantage de test en console.
 - Non vérifié à ce jour : version exacte en production par store, contenu détaillé des vérifications v8 à v10 (règles Firestore, clés API, symboles Crashlytics), configuration complète du workflow Codemagic, historique git complet (50 commits récupérés), versions de `workmanager` et `home_widget`, limites de caractères des fiches dans les consoles.
