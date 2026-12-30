@@ -1,6 +1,6 @@
 # ROADMAP SwimTracker
 
-État au 2026-12-30 : la version 1.1.1 est en production (réponse de Julien, sans détail par store). Tag `1.1.1` posé sur le commit `e43cc14` (`pubspec.yaml` en `1.1.1+60`). `master` est sur ce commit. Étape A6 (1.1.2) fusionnée dans `develop` par Julien. Étape A1 (1.1.2) fusionnée dans `develop` par Julien. Étape A2 (interrupteur) codée sur `feature/a2-interrupteur-diagnostics`, poussée, à tester et à fusionner dans `develop` par Julien ; plantage de test en console à faire par Julien. Étape A7 (statut "favorable" sans vérification) à faire sur une branche à part. Les branches `fixJellyApi` et `fixGps` ont été supprimées par Julien.
+État au 2026-12-30 : la version 1.1.1 est en production (réponse de Julien, sans détail par store). Tag `1.1.1` posé sur le commit `e43cc14` (`pubspec.yaml` en `1.1.1+60`). `master` est sur ce commit. Étape A6 (1.1.2) fusionnée dans `develop` par Julien. Étape A1 (1.1.2) fusionnée dans `develop` par Julien. Étape A2 (interrupteur) fusionnée dans `develop` par Julien ; plantage de test en console à faire par Julien. Étape A4 (partie 1.1.2) codée sur `feature/a4-masquer-import-android`, poussée, à tester et à fusionner dans `develop` par Julien. Étape A7 (statut "favorable" sans vérification) à faire sur une branche à part. Les branches `fixJellyApi` et `fixGps` ont été supprimées par Julien.
 
 Dépôt : https://github.com/brakzog/SwimBuddy (public). Organisation Git : gitflow (sections 0 et 3).
 
@@ -83,7 +83,7 @@ Les constats de ce fichier ont été vérifiés sur le code du commit `e43cc14` 
 10. **Tests non faisables par Julien** : pas de montre Android, donc les sessions Health Connect avec vraies données ne sont pas testables côté Android. Il a un iPhone avec Apple Watch et un téléphone Android 10 (Health Connect installé à la main).
 11. **Dépôt public** : `google-services.json`, `GoogleService-Info.plist` et `lib/firebase_options.dart` sont versionnés et contiennent des clés API Firebase. Selon la doc Firebase, ces clés ne sont pas secrètes si elles sont restreintes aux API Firebase et si la sécurité repose sur les règles Firestore. Aucune clé privée, keystore ni mot de passe n'a été trouvé dans les fichiers suivis. Ne jamais committer de keystore, de clé de compte de service ni de fichier `.p8`/`.p12`. Les mots de passe de signature restent dans les variables Codemagic.
 12. **Traductions non branchées** : `lib/l10n/app_fr.arb` et `app_en.arb` contiennent 28 clés chacun, mais il n'y a ni `l10n.yaml`, ni `generate: true`, ni usage d'`AppLocalizations`. Tous les textes visibles sont en dur en français, plus quelques textes en anglais (`'Firebase error: $e'` dans `main.dart`).
-13. **Bouton d'import de l'Historique** : l'icône `download_outlined` de `history_screen.dart` ("Importer depuis Apple Watch") appelle un canal natif (`com.jro.swimtracker/health`) qui n'existe que sur iOS. Aucun équivalent Android, et le bouton n'est pas masqué sur Android. Ce n'est pas un export.
+13. **Bouton d'import de l'Historique** : l'icône `download_outlined` de `history_screen.dart` ("Importer depuis Apple Watch") appelle un canal natif (`com.jro.swimtracker/health`) qui n'existe que sur iOS. Aucun équivalent Android : le bouton n'est affiché que sur iOS depuis A4 (`Platform.isIOS`). Ce n'est pas un export.
 14. **Politique de confidentialité** : l'ancienne version (17 juin 2026) était dépassée (Health Connect, Apple, Crashlytics, Performance, OBIS, GBIF absents ; affirmait qu'aucune donnée personnelle n'est transmise aux sources de méduses alors que les coordonnées le sont ; suppression "en nous contactant" ; autre adresse de contact). Une nouvelle version est rédigée dans `roadmap/privacy_policy_1.1.2.md` (A5). Elle décrit la 1.1.2 : ne pas la publier avant.
 15. **Manifeste fusionné** : une dépendance peut ajouter une permission au manifeste final même si `AndroidManifest.xml` ne la contient pas. Après le retrait de `ACCESS_FINE_LOCATION`, vérifier le résultat réel (voir A6).
 
@@ -109,7 +109,7 @@ Fenêtre saisonnière suggérée (hypothèse non vérifiée) : avoir livré les 
 | Version | Contenu | Échéance |
 |---|---|---|
 | 1.1.2 | A1, A2 (interrupteur), A4 (masquer l'import Android), A5, A6 (retrait de `ACCESS_FINE_LOCATION`, arrondi des signalements) | Mise en revue vers le 15 janvier 2027, en production avant le 28 janvier 2027 |
-| 1.1.3 | A3 : anglais | Après la 1.1.2 |
+| 1.1.3 | A3 : anglais, double fermeture à l'import iOS ; A4 : étude de l'erreur de lecture HealthKit | Après la 1.1.2 |
 | 1.2.0 | B1 spots favoris, B2 objectifs, import Health Connect sur Android (A4 suite) | Après 1.1.3 |
 | 1.3.0 | D : widgets | Après B |
 | 1.4.0 | E : alertes en arrière-plan sans serveur | Après B |
@@ -138,13 +138,15 @@ Version actuelle : 1.1.1. Ne jamais publier un numéro inférieur ou égal à ce
 - [ ] Brancher la génération : vérifier dans la doc Flutter officielle la configuration exacte (`l10n.yaml`, `generate: true`, délégués dans `MaterialApp`), puis `flutter gen-l10n`.
 - [ ] Inventorier tous les textes en dur (écrans, dialogues, services, messages de notification) et compléter les ARB. Harmoniser `app_fr.arb` (blocs `@clé` manquants).
 - [ ] Remplacer `'Firebase error: $e'` (main.dart) et `'Erreur: $e'` (import) par un message lisible, détail dans les logs.
+- [ ] Double fermeture à l'import iOS (`_showImportDialog`, `history_screen.dart`) : si Firestore échoue après la lecture des séances, la fenêtre d'attente est déjà fermée et le `catch` ferme une fenêtre de trop, ce qui peut fermer l'écran principal. À traiter avec le texte `'Erreur: $e'` ci-dessus, dans le même `catch`.
 - [ ] Notifications locales : prévoir comment elles lisent la langue (pas de contexte de widget).
 - Critères : appareil en anglais, aucun texte français résiduel ; appareil en français, aucun changement.
 - Impact stores : fiche anglaise (textes dans `roadmap/store_listing_texts.md`, captures à faire). Coût : zéro.
 
 **A4. Bouton d'import de l'Historique** (masquer en 1.1.2, brancher en 1.2.0)
-- [ ] 1.1.2 : masquer le bouton d'import sur Android (piège 13). Rien d'autre ne change sur iOS.
-- [ ] Ne plus avaler d'exception dans `NativeHealthService` : `catch (e)` doit logger (`ObservabilityService.recordNonFatal`). Aujourd'hui seule `PlatformException` est attrapée.
+- [x] 1.1.2 : masquer le bouton d'import sur Android (piège 13). Rien d'autre ne change sur iOS.
+- [x] 1.1.2 : ne plus avaler d'exception dans `NativeHealthService` : `catch (e)` doit logger (`ObservabilityService.recordNonFatal`). Fait : `PlatformException` est journalisée puis donne une liste vide, comme avant ; toute autre erreur est journalisée puis relancée, l'écran l'affiche comme avant. Type et code seulement.
+- [ ] 1.1.3 : erreur de lecture HealthKit. Si la requête échoue, `SwimHealthChannel.swift` renvoie une liste vide : l'échec est invisible dans Crashlytics et l'écran affiche "0 session(s) trouvée(s)". À étudier avant de toucher au Swift.
 - [ ] 1.2.0 : brancher l'import Android. `HealthService.fetchSwimmingWorkouts({days = 90})` lit déjà les séances `WORKOUT` via le package `health` mais aucun écran ne l'appelle. Vérifier que READ_EXERCISE suffit et qu'elle est demandée au moment de l'import. Même comportement visible que sur iOS.
 - [ ] Revoir la détection de doublons (100 dernières sessions seulement).
 - Critères : aucun message d'erreur technique visible sur Android ; l'import iOS fonctionne comme avant.
@@ -289,4 +291,5 @@ Julien publie lui-même sur ses comptes. Claude Code ne poste rien.
 - 2026-12-30 : Codemagic fixé sur Flutter 3.47.9, build 89 Android OK (information de Julien).
 - 2026-12-30 : A2 codée sur `feature/a2-interrupteur-diagnostics` (non fusionnée) : interrupteur Crashlytics et Performance dans Réglages, activé par défaut, appliqué au démarrage avant les gestionnaires d'erreurs ; messages d'erreur bruts retirés des envois ; écran "Paramètres" renommé "Réglages", comme dans la politique. `flutter analyze` : 24 avertissements et infos, identiques à `develop`, aucune erreur (Flutter local 3.47.2). Écarts à traiter en A5 : la politique ne cite que les plantages alors que des erreurs sans plantage sont aussi envoyées, et la température de l'eau lue dans Apple Santé manque dans sa liste. Reste : tests sur appareils, plantage de test en console.
 - 2026-12-30 : étape C0 ajoutée comme terminée (informations de Julien) : Codemagic sur Flutter 3.47.9 ; build 89, Android OK et iOS compilé, publication iOS en échec faute de version 1.1.2 déclarée dans App Store Connect, corrigé.
+- 2026-12-30 : A4, partie 1.1.2, codée sur `feature/a4-masquer-import-android` (non fusionnée) : bouton d'import affiché sur iOS seulement, échecs de `NativeHealthService` journalisés sans message brut, affichage iOS inchangé. `flutter analyze` : 24 avertissements et infos, identiques à `develop`, aucune erreur (Flutter local 3.47.2). Deux points ajoutés pour la 1.1.3, non corrigés : double fermeture à l'import iOS (A3), erreur de lecture HealthKit renvoyée en liste vide (A4). Reste : tests sur appareils, dont l'import iOS sur un vrai téléphone avec des séances Apple Santé.
 - Non vérifié à ce jour : version exacte en production par store, contenu détaillé des vérifications v8 à v10 (règles Firestore, clés API, symboles Crashlytics), configuration complète du workflow Codemagic, historique git complet (50 commits récupérés), versions de `workmanager` et `home_widget`, limites de caractères des fiches dans les consoles.
