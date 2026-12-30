@@ -375,9 +375,11 @@ class _WeatherPillsError extends StatelessWidget {
           Icon(Icons.location_off_outlined,
               color: SwimColors.textMuted, size: 16),
           SizedBox(width: 8),
-          Text('Position GPS requise pour la météo marine',
-              style: TextStyle(
-                  color: SwimColors.textMuted, fontSize: 12)),
+          Expanded(
+            child: Text('Position GPS requise pour la météo marine',
+                style: TextStyle(
+                    color: SwimColors.textMuted, fontSize: 12)),
+          ),
         ],
       ),
     );
