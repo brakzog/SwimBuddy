@@ -707,19 +707,25 @@ class JellyfishService {
     if (user == null) throw StateError('Utilisateur non connecté');
 
     final position = await _locationService.getCurrentPositionOrThrow();
+    final lat = _roundCoordinate(position.latitude);
+    final lng = _roundCoordinate(position.longitude);
 
     final now = DateTime.now();
     await _firestore.collection(_collection).add({
       'type': type.name,
       'source': JellyfishReportSource.user.name,
-      'lat': position.latitude,
-      'lng': position.longitude,
-      'position': GeoPoint(position.latitude, position.longitude),
+      'lat': lat,
+      'lng': lng,
+      'position': GeoPoint(lat, lng),
       'reportedAt': Timestamp.fromDate(now),
       'expiresAt': Timestamp.fromDate(now.add(const Duration(hours: 24))),
       'createdAt': FieldValue.serverTimestamp(),
     });
   }
+
+  /// Arrondit à deux décimales (environ 1,1 km en latitude) : la position
+  /// exacte d'un signalement ne doit jamais être écrite dans Firestore.
+  double _roundCoordinate(double degrees) => (degrees * 100).round() / 100;
 
   DateTime? _readDate(Object? value) {
     if (value is String && value.isNotEmpty) return DateTime.tryParse(value);
