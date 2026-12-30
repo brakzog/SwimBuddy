@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/swim_session.dart';
+import 'observability_service.dart';
 
 class NativeHealthService {
   static const _channel = MethodChannel('com.jro.swimtracker/health');
@@ -30,10 +31,23 @@ class NativeHealthService {
           source: SwimSessionSource.appleHealth,
         );
       }).toList();
-    } on PlatformException {
+    } on PlatformException catch (e, st) {
+      await _recordFailure(e, st);
       return [];
+    } catch (e, st) {
+      await _recordFailure(e, st);
+      // L'écran d'import affiche l'erreur.
+      rethrow;
     }
   }
+
+  static Future<void> _recordFailure(Object error, StackTrace stack) =>
+      ObservabilityService.recordNonFatal(
+        error,
+        stack,
+        key: 'native_health_import_failure',
+        reason: 'native_health_import_failure',
+      );
 }
 
 final nativeHealthServiceProvider =
