@@ -2,12 +2,15 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'observability_service.dart';
+
 class PrefsService {
   static const _keyName = 'user_name';
   static const _keyUnits = 'units_miles';
   static const _keyJellyRadius = 'jellyfish_radius_km';
   static const _keyJellyfishTimeWindowHours = 'jellyfish_time_window_hours';
   static const _keyNotifs = 'notifications_enabled';
+  static const _keyDiagnostics = 'diagnostics_enabled';
   static const _keyActiveSession = 'active_swim_session';
 
   final SharedPreferences _prefs;
@@ -52,6 +55,11 @@ class PrefsService {
   bool get notificationsEnabled => _prefs.getBool(_keyNotifs) ?? true;
   Future<void> setNotificationsEnabled(bool v) =>
       _prefs.setBool(_keyNotifs, v);
+
+  // Rapports de plantage et de performance (activés par défaut)
+  bool get diagnosticsEnabled => _prefs.getBool(_keyDiagnostics) ?? true;
+  Future<void> setDiagnosticsEnabled(bool v) =>
+      _prefs.setBool(_keyDiagnostics, v);
 }
 
 // Provider initialisé au démarrage
@@ -70,6 +78,7 @@ class PrefsNotifier extends Notifier<Map<String, dynamic>> {
       'jellyfishRadius': prefs.jellyfishRadiusKm,
       'jellyfishTimeWindowHours': prefs.jellyfishTimeWindowHours,
       'notifs': prefs.notificationsEnabled,
+      'diagnostics': prefs.diagnosticsEnabled,
     };
   }
 
@@ -96,6 +105,12 @@ class PrefsNotifier extends Notifier<Map<String, dynamic>> {
   Future<void> setNotifs(bool v) async {
     await ref.read(prefsServiceProvider).setNotificationsEnabled(v);
     state = {...state, 'notifs': v};
+  }
+
+  Future<void> setDiagnostics(bool v) async {
+    await ref.read(prefsServiceProvider).setDiagnosticsEnabled(v);
+    state = {...state, 'diagnostics': v};
+    await ObservabilityService.setEnabled(v);
   }
 }
 

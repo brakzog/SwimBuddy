@@ -21,17 +21,18 @@ void main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
+  final prefsService = PrefsService(await SharedPreferences.getInstance());
+
+  await ObservabilityService.setEnabled(prefsService.diagnosticsEnabled);
   ObservabilityService.installGlobalCrashHandlers();
 
   await NotificationService.initialize();
   await NotificationService.requestPermission();
 
-  final sharedPrefs = await SharedPreferences.getInstance();
-
   runApp(
     ProviderScope(
       overrides: [
-        prefsServiceProvider.overrideWithValue(PrefsService(sharedPrefs)),
+        prefsServiceProvider.overrideWithValue(prefsService),
       ],
       child: const SwimTrackerApp(),
     ),

@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:firebase_performance/firebase_performance.dart';
 import 'package:flutter/foundation.dart';
 
 /// Point central de remontée des erreurs de production.
@@ -12,13 +13,70 @@ class ObservabilityService {
 
   static final Map<String, DateTime> _lastNonFatalReport = {};
 
+  static bool _enabled = true;
+  static Future<void> _pendingChange = Future.value();
+
+  /// Active ou coupe Crashlytics et Performance. À appeler au démarrage avec le
+  /// choix mémorisé, puis à chaque changement dans Réglages.
+  ///
+  /// Les SDK natifs gardent ce choix d'un lancement à l'autre. Pour
+  /// Crashlytics, il ne s'applique qu'au lancement suivant : les envois faits
+  /// depuis Dart sont donc aussi bloqués ici, sans attendre.
+  static Future<void> setEnabled(bool enabled) {
+    final isReactivation = enabled && !_enabled;
+    _enabled = enabled;
+    // Un changement à la fois, pour que le dernier choix l'emporte.
+    return _pendingChange = _pendingChange.then(
+      (_) => _applyChoice(enabled, isReactivation: isReactivation),
+    );
+  }
+
+  static Future<void> _applyChoice(
+    bool enabled, {
+    required bool isReactivation,
+  }) async {
+    final crashlytics = FirebaseCrashlytics.instance;
+
+    // Les rapports gardés sur l'appareil pendant la coupure partiraient à la
+    // réactivation. La suppression n'agit que si la collecte est coupée : elle
+    // vient donc après une coupure et avant une réactivation, jamais lors d'un
+    // démarrage normal.
+    if (isReactivation) {
+      await _guard(crashlytics.deleteUnsentReports);
+    }
+    await _guard(() => crashlytics.setCrashlyticsCollectionEnabled(enabled));
+    if (!enabled) {
+      await _guard(crashlytics.deleteUnsentReports);
+    }
+    await _guard(() => FirebasePerformance.instance
+        .setPerformanceCollectionEnabled(enabled));
+  }
+
+  /// Un échec ici ne doit ni bloquer le démarrage ni empêcher la suite.
+  static Future<void> _guard(Future<void> Function() action) async {
+    try {
+      await action();
+    } catch (e, st) {
+      debugPrint('Réglage des diagnostics en échec : $e\n$st');
+    }
+  }
+
   /// Active la remontée des erreurs Flutter et des erreurs asynchrones non
   /// interceptées vers Firebase Crashlytics.
   static void installGlobalCrashHandlers() {
-    FlutterError.onError =
-        FirebaseCrashlytics.instance.recordFlutterFatalError;
+    FlutterError.onError = (details) {
+      if (!_enabled) {
+        FlutterError.presentError(details);
+        return;
+      }
+      FirebaseCrashlytics.instance.recordFlutterFatalError(details);
+    };
 
     PlatformDispatcher.instance.onError = (error, stack) {
+      if (!_enabled) {
+        debugPrint('Erreur non interceptée : $error\n$stack');
+        return true;
+      }
       FirebaseCrashlytics.instance.recordError(
         error,
         stack,
@@ -30,7 +88,8 @@ class ObservabilityService {
   }
 
   /// Ajoute un breadcrumb technique qui sera joint à un prochain rapport.
-  static Future<void> log(String message) {
+  static Future<void> log(String message) async {
+    if (!_enabled) return;
     return FirebaseCrashlytics.instance.log(message);
   }
 
@@ -44,6 +103,11 @@ class ObservabilityService {
     Map<String, Object?> context = const {},
     Duration throttle = const Duration(minutes: 30),
   }) async {
+    if (!_enabled) {
+      debugPrint('$reason : $error\n$stack');
+      return;
+    }
+
     final now = DateTime.now();
     final previous = _lastNonFatalReport[key];
 

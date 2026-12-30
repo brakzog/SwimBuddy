@@ -48,6 +48,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final jellyfishTimeWindowHours =
         prefs['jellyfishTimeWindowHours'] as int? ?? 72;
     final notifsEnabled = prefs['notifs'] as bool;
+    final diagnosticsEnabled = prefs['diagnostics'] as bool;
     final user = ref.watch(authStateProvider).asData?.value;
     final providerId = user?.providerData.isNotEmpty == true
         ? user!.providerData.first.providerId
@@ -279,6 +280,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ],
                 ),
               ],
+            ),
+          ),
+
+          const SizedBox(height: 16),
+
+          // ── Confidentialité ──────────────────────────────────────────────
+          _SectionHeader(label: 'Confidentialité'),
+          _Card(
+            child: _SettingRow(
+              icon: Icons.bug_report_outlined,
+              title: 'Rapports de plantage et de performance',
+              subtitle: diagnosticsEnabled
+                  ? 'Envoi activé'
+                  : 'Envoi désactivé',
+              trailing: Switch(
+                value: diagnosticsEnabled,
+                onChanged: (v) => notifier.setDiagnostics(v),
+                activeThumbColor: SwimColors.wave,
+                inactiveTrackColor: SwimColors.surfaceLight,
+              ),
             ),
           ),
 
