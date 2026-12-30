@@ -40,10 +40,10 @@
 
 
 		<key>NSHealthShareUsageDescription</key>
-<string>SwimTracker reads your heart rate, distance and calories from your Apple Watch to track your swim sessions.</string>
+<string>SwimTracker reads your swimming workouts, heart rate, distance, active calories and water temperature from Apple Health to show and save your swim sessions.</string>
 
 <key>NSHealthUpdateUsageDescription</key>
-<string>SwimTracker may access HealthKit workout data to manage your swim sessions.</string>
+<string>SwimTracker only reads your swim data. It does not write anything to Apple Health.</string>
 
         <key>NSLocationWhenInUseUsageDescription</key>
         <string>SwimTracker uses your location to check sea temperature and jellyfish alerts.</string>
