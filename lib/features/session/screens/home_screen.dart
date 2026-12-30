@@ -524,11 +524,7 @@ class _JellyfishCardState extends ConsumerState<_JellyfishCard> {
             ),
           ],
           const SizedBox(height: 16),
-          OutlinedButton.icon(
-            onPressed: () => _showReportDialog(context),
-            icon: const Icon(Icons.add_location_alt_outlined, size: 18),
-            label: const Text('Signaler cette zone'),
-          ),
+          _buildReportButton(context),
           if (data.reports.isNotEmpty) ...[
             const SizedBox(height: 8),
             TextButton.icon(
@@ -564,6 +560,23 @@ class _JellyfishCardState extends ConsumerState<_JellyfishCard> {
     );
   }
 
+  Widget _buildReportButton(BuildContext context) {
+    final searching = ref.watch(reportPositionSearchProvider);
+    return OutlinedButton.icon(
+      onPressed: searching ? null : () => _showReportDialog(context),
+      icon: searching
+          ? const SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 1.5),
+            )
+          : const Icon(Icons.add_location_alt_outlined, size: 18),
+      label: Text(
+        searching ? 'Recherche de votre position' : 'Signaler cette zone',
+      ),
+    );
+  }
+
   Widget _buildPositionUnavailable(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(16),
@@ -593,11 +606,7 @@ class _JellyfishCardState extends ConsumerState<_JellyfishCard> {
             ),
           ),
           const SizedBox(height: 16),
-          OutlinedButton.icon(
-            onPressed: () => _showReportDialog(context),
-            icon: const Icon(Icons.add_location_alt_outlined, size: 18),
-            label: const Text('Signaler cette zone'),
-          ),
+          _buildReportButton(context),
         ],
       ),
     );

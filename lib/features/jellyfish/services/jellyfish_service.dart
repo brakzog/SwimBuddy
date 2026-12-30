@@ -707,11 +707,17 @@ class JellyfishService {
         '))';
   }
 
-  Future<void> submitUserReport(JellyfishReportType type) async {
+  /// [onPositionFound] est appelé dès que la position est connue, avant
+  /// l'écriture dans Firestore.
+  Future<void> submitUserReport(
+    JellyfishReportType type, {
+    void Function()? onPositionFound,
+  }) async {
     final user = _auth.currentUser;
     if (user == null) throw StateError('Utilisateur non connecté');
 
     final position = await _locationService.getCurrentPositionOrThrow();
+    onPositionFound?.call();
     final lat = _roundCoordinate(position.latitude);
     final lng = _roundCoordinate(position.longitude);
 
@@ -794,6 +800,19 @@ final jellyfishServiceProvider = Provider<JellyfishService>((ref) {
   );
 });
 
+/// Vrai pendant la recherche de position d'un signalement. Gardé hors de la
+/// carte, qui est recréée à chaque actualisation de l'accueil.
+class ReportPositionSearchNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void setActive(bool active) => state = active;
+}
+
+final reportPositionSearchProvider =
+    NotifierProvider<ReportPositionSearchNotifier, bool>(
+        ReportPositionSearchNotifier.new);
+
 class JellyfishNotifier extends AsyncNotifier<JellyfishData> {
   @override
   Future<JellyfishData> build() => _fetch();
@@ -807,7 +826,16 @@ class JellyfishNotifier extends AsyncNotifier<JellyfishData> {
   }
 
   Future<void> submitReport(JellyfishReportType type) async {
-    await ref.read(jellyfishServiceProvider).submitUserReport(type);
+    final search = ref.read(reportPositionSearchProvider.notifier);
+    search.setActive(true);
+    try {
+      await ref.read(jellyfishServiceProvider).submitUserReport(
+            type,
+            onPositionFound: () => search.setActive(false),
+          );
+    } finally {
+      search.setActive(false);
+    }
     await refresh();
   }
 }
