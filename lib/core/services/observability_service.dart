@@ -76,7 +76,9 @@ class ObservabilityService {
 
     PlatformDispatcher.instance.onError = (error, stack) {
       if (!_enabled) {
-        debugPrint('Erreur non interceptée : $error\n$stack');
+        if (kDebugMode) {
+          debugPrint('Erreur non interceptée : $error\n$stack');
+        }
         return true;
       }
       FirebaseCrashlytics.instance.recordError(
@@ -109,10 +111,12 @@ class ObservabilityService {
     Map<String, Object?> context = const {},
     Duration throttle = const Duration(minutes: 30),
   }) async {
-    if (!_enabled) {
+    // Message complet en développement seulement, jamais dans les journaux d'une
+    // version publiée.
+    if (kDebugMode) {
       debugPrint('$reason : $error\n$stack');
-      return;
     }
+    if (!_enabled) return;
 
     final now = DateTime.now();
     final previous = _lastNonFatalReport[key];
