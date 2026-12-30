@@ -1,8 +1,10 @@
 import 'dart:ui';
 
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:firebase_performance/firebase_performance.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 /// Point central de remontée des erreurs de production.
 ///
@@ -95,6 +97,10 @@ class ObservabilityService {
 
   /// Enregistre une erreur non fatale, avec limitation pour éviter de saturer
   /// Crashlytics lorsqu'un service externe reste indisponible.
+  ///
+  /// Seuls le type et le code de [error] sont envoyés, jamais son message : il
+  /// peut contenir une URL avec coordonnées ou une donnée de santé. Mettre les
+  /// détails techniques utiles dans [context].
   static Future<void> recordNonFatal(
     Object error,
     StackTrace stack, {
@@ -122,11 +128,21 @@ class ObservabilityService {
     ];
 
     await FirebaseCrashlytics.instance.recordError(
-      error,
+      _describe(error, reason),
       stack,
       reason: reason,
       information: information,
       fatal: false,
     );
+  }
+
+  static String _describe(Object error, String reason) {
+    final code = switch (error) {
+      FirebaseException(:final code) => code,
+      PlatformException(:final code) => code,
+      _ => null,
+    };
+    final suffix = code == null ? '' : ', code=$code';
+    return '$reason (${error.runtimeType}$suffix)';
   }
 }
