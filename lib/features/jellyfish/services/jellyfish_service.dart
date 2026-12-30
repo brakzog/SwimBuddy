@@ -26,6 +26,10 @@ class JellyfishData {
   final List<JellyfishReport> reports;
   final DateTime? fetchedAt;
 
+  /// Vrai si Firestore et une source externe ont répondu. Un résultat
+  /// incomplet n'est jamais réutilisé.
+  final bool isComplete;
+
   const JellyfishData({
     this.reportCount = 0,
     this.safeReportCount = 0,
@@ -40,6 +44,7 @@ class JellyfishData {
     this.positionUnavailable = false,
     this.reports = const [],
     this.fetchedAt,
+    this.isComplete = false,
   });
 }
 
@@ -67,6 +72,10 @@ class JellyfishService {
     Dio? dio,
   }) : _dio = dio ?? Dio();
 
+  String? get currentUserId => _auth.currentUser?.uid;
+
+  /// Récupération complète. Passer par [sharedJellyfishFetchProvider] pour ne
+  /// pas la lancer deux fois.
   Future<JellyfishData> fetchNearbyJellyfish() async {
     final position = await _locationService.getCurrentPosition();
     if (position == null) {
@@ -189,6 +198,7 @@ class JellyfishService {
         hasAlert: alertReports.isNotEmpty,
         reports: nearbyReports,
         fetchedAt: DateTime.now(),
+        isComplete: externalResult.succeeded,
       );
     } on FirebaseException catch (e, st) {
       await ObservabilityService.recordNonFatal(
@@ -800,6 +810,76 @@ final jellyfishServiceProvider = Provider<JellyfishService>((ref) {
   );
 });
 
+typedef _FetchKey = ({String? userId, double radiusKm, int timeWindowHours});
+
+/// Partage la récupération en cours, ou un résultat complet récent, entre
+/// l'accueil et les notifications. L'état vit dans
+/// [sharedJellyfishFetchProvider], pas dans [JellyfishService].
+///
+/// La position n'est pas prise en compte : après un déplacement, l'ancien
+/// résultat peut servir jusqu'à [_reuseDuration].
+class SharedJellyfishFetch {
+  /// Court par rapport aux 24 h de vie d'un signalement, assez long pour
+  /// couvrir l'ouverture et les retours rapides au premier plan.
+  static const _reuseDuration = Duration(minutes: 5);
+
+  final JellyfishService _service;
+  final PrefsService _prefsService;
+
+  _FetchKey? _key;
+  Future<JellyfishData>? _result;
+
+  /// Début de la récupération, puis fin si le résultat est complet. Une
+  /// récupération bloquée expire donc aussi.
+  DateTime? _validFrom;
+
+  SharedJellyfishFetch(this._service, this._prefsService);
+
+  /// [forceRefresh] lance toujours une nouvelle récupération.
+  Future<JellyfishData> fetch({bool forceRefresh = false}) {
+    final key = (
+      userId: _service.currentUserId,
+      radiusKm: _prefsService.jellyfishRadiusKm,
+      timeWindowHours: _prefsService.jellyfishTimeWindowHours,
+    );
+
+    final current = _result;
+    final validFrom = _validFrom;
+    if (!forceRefresh &&
+        current != null &&
+        validFrom != null &&
+        _key == key &&
+        DateTime.now().difference(validFrom) < _reuseDuration) {
+      return current;
+    }
+
+    late final Future<JellyfishData> result;
+    result = _service.fetchNearbyJellyfish().then(
+      (data) {
+        if (identical(_result, result)) {
+          _validFrom = data.isComplete ? DateTime.now() : null;
+        }
+        return data;
+      },
+      onError: (Object error, StackTrace stack) {
+        if (identical(_result, result)) _validFrom = null;
+        Error.throwWithStackTrace(error, stack);
+      },
+    );
+    _key = key;
+    _result = result;
+    _validFrom = DateTime.now();
+    return result;
+  }
+}
+
+final sharedJellyfishFetchProvider = Provider<SharedJellyfishFetch>((ref) {
+  return SharedJellyfishFetch(
+    ref.read(jellyfishServiceProvider),
+    ref.read(prefsServiceProvider),
+  );
+});
+
 /// Vrai pendant la recherche de position d'un signalement. Gardé hors de la
 /// carte, qui est recréée à chaque actualisation de l'accueil.
 class ReportPositionSearchNotifier extends Notifier<bool> {
@@ -817,12 +897,12 @@ class JellyfishNotifier extends AsyncNotifier<JellyfishData> {
   @override
   Future<JellyfishData> build() => _fetch();
 
-  Future<JellyfishData> _fetch() =>
-      ref.read(jellyfishServiceProvider).fetchNearbyJellyfish();
+  Future<JellyfishData> _fetch({bool forceRefresh = false}) =>
+      ref.read(sharedJellyfishFetchProvider).fetch(forceRefresh: forceRefresh);
 
   Future<void> refresh() async {
     state = const AsyncLoading();
-    state = await AsyncValue.guard(_fetch);
+    state = await AsyncValue.guard(() => _fetch(forceRefresh: true));
   }
 
   Future<void> submitReport(JellyfishReportType type) async {
