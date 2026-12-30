@@ -195,6 +195,13 @@ Version actuelle : 1.1.1. Ne jamais publier un numéro inférieur ou égal à ce
 - Critères : valeurs cohérentes avec l'Historique ; cas limites gérés.
 - Impact stores : aucun. Coût : zéro.
 
+### Étape C : chaîne de build
+
+**C0. Version de Flutter sur Codemagic** (terminée par Julien, 2026-12-30)
+- [x] Codemagic fixé sur Flutter 3.47.9. Flutter 3.47 demande au minimum Gradle 8.14 et AGP 8.11.1, les versions actuelles du dépôt.
+- Ne pas passer à Flutter 3.50 avant la 1.1.2 : cette version exige Gradle 9.3.1 et AGP 9.1.1 (information de Julien), migration hors périmètre.
+- Build 89 : Android OK, iOS compilé. Publication iOS en échec uniquement parce que la version 1.1.2 n'était pas déclarée dans App Store Connect, corrigé par Julien.
+
 ### Étape D : widgets (v1.3.0)
 
 - [ ] Choisir l'approche : package candidat à évaluer (par exemple `home_widget`, à vérifier sur pub.dev : maintenance, compatibilité Flutter et plugin Android Gradle) ou widgets natifs.
@@ -281,4 +288,5 @@ Julien publie lui-même sur ses comptes. Claude Code ne poste rien.
 - 2026-12-30 : A1 codée sur `feature/a1-lectures-firestore` (non fusionnée) : une seule récupération des méduses par ouverture, résultat gardé 5 minutes, requête Firestore inchangée. `flutter analyze` : 24 avertissements et infos, identiques à `develop`, aucune erreur (Flutter local 3.47.2). Limite connue : cache non lié à la position pendant 5 minutes. Reste : tests sur appareils.
 - 2026-12-30 : Codemagic fixé sur Flutter 3.47.9, build 89 Android OK (information de Julien).
 - 2026-12-30 : A2 codée sur `feature/a2-interrupteur-diagnostics` (non fusionnée) : interrupteur Crashlytics et Performance dans Réglages, activé par défaut, appliqué au démarrage avant les gestionnaires d'erreurs ; messages d'erreur bruts retirés des envois ; écran "Paramètres" renommé "Réglages", comme dans la politique. `flutter analyze` : 24 avertissements et infos, identiques à `develop`, aucune erreur (Flutter local 3.47.2). Écarts à traiter en A5 : la politique ne cite que les plantages alors que des erreurs sans plantage sont aussi envoyées, et la température de l'eau lue dans Apple Santé manque dans sa liste. Reste : tests sur appareils, plantage de test en console.
+- 2026-12-30 : étape C0 ajoutée comme terminée (informations de Julien) : Codemagic sur Flutter 3.47.9 ; build 89, Android OK et iOS compilé, publication iOS en échec faute de version 1.1.2 déclarée dans App Store Connect, corrigé.
 - Non vérifié à ce jour : version exacte en production par store, contenu détaillé des vérifications v8 à v10 (règles Firestore, clés API, symboles Crashlytics), configuration complète du workflow Codemagic, historique git complet (50 commits récupérés), versions de `workmanager` et `home_widget`, limites de caractères des fiches dans les consoles.
