@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
@@ -19,6 +20,11 @@ class LocationFailure implements Exception {
 }
 
 class LocationService {
+  /// Google recommande un délai aussi long que raisonnable et estime qu'au-delà
+  /// d'environ 30 s une position a peu de chances d'arriver
+  /// (doc de CurrentLocationRequest.Builder.setDurationMillis).
+  static const _positionTimeLimit = Duration(seconds: 30);
+
   Future<Position?> getCurrentPosition() async {
     try {
       return await getCurrentPositionOrThrow();
@@ -51,10 +57,11 @@ class LocationService {
       return await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
           accuracy: LocationAccuracy.low,
-          timeLimit: Duration(seconds: 15),
+          timeLimit: _positionTimeLimit,
         ),
       );
-    } catch (_) {
+    } catch (e, st) {
+      debugPrint('getCurrentPosition a échoué : $e\n$st');
       final lastKnownPosition = await Geolocator.getLastKnownPosition();
       if (lastKnownPosition != null) return lastKnownPosition;
 

@@ -10,6 +10,7 @@ class OceanData {
   final double? waveHeight;
   final String? locationLabel;
   final String? error;
+  final bool positionUnavailable;
   final DateTime? fetchedAt;
   final double? latitude;
   final double? longitude;
@@ -20,6 +21,7 @@ class OceanData {
     this.waveHeight,
     this.locationLabel,
     this.error,
+    this.positionUnavailable = false,
     this.fetchedAt,
     this.latitude,
     this.longitude,
@@ -45,7 +47,10 @@ class OceanService {
   Future<OceanData> fetchOceanData() async {
     final position = await _locationService.getCurrentPosition();
     if (position == null) {
-      return const OceanData(error: 'Position GPS indisponible');
+      return const OceanData(
+        error: 'Position GPS indisponible',
+        positionUnavailable: true,
+      );
     }
     final lat = position.latitude;
     final lon = position.longitude;

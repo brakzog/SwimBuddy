@@ -88,7 +88,9 @@ class _IdleView extends ConsumerWidget {
           oceanAsync.when(
             loading: () => const _WeatherPillsLoading(),
             error: (_, __) => const _WeatherPillsError(),
-            data: (ocean) => _WeatherPills(ocean: ocean),
+            data: (ocean) => ocean.positionUnavailable
+                ? const _WeatherPillsError()
+                : _WeatherPills(ocean: ocean),
           ),
           if (oceanAsync.hasValue || jellyfishAsync.hasValue) ...[
             const SizedBox(height: 7),
@@ -434,6 +436,9 @@ class _JellyfishCardState extends ConsumerState<_JellyfishCard> {
 
   @override
   Widget build(BuildContext context) {
+    // Sans position, rien n'a été vérifié : ne jamais afficher "favorable".
+    if (data.positionUnavailable) return _buildPositionUnavailable(context);
+
     final status = _status;
     final primary = _primaryReport;
     final colors = _ZoneStatusColors.from(status);
@@ -552,6 +557,45 @@ class _JellyfishCardState extends ConsumerState<_JellyfishCard> {
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPositionUnavailable(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: SwimColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: SwimColors.border, width: 0.8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'Position introuvable',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: SwimColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Les méduses n’ont pas pu être vérifiées près de vous. Vérifiez que la localisation est activée et autorisée, puis tirez l’écran vers le bas pour réessayer.',
+            style: TextStyle(
+              fontSize: 13,
+              height: 1.35,
+              color: SwimColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            onPressed: () => _showReportDialog(context),
+            icon: const Icon(Icons.add_location_alt_outlined, size: 18),
+            label: const Text('Signaler cette zone'),
+          ),
         ],
       ),
     );
@@ -678,7 +722,7 @@ class _JellyfishCardState extends ConsumerState<_JellyfishCard> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
-              'Position introuvable. Placez-vous à l’extérieur puis réessayez.',
+              'Position introuvable. Activez le Wi-Fi ou les données mobiles, puis réessayez.',
             ),
           ),
         );

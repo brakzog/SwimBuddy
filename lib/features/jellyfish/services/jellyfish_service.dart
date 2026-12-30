@@ -22,6 +22,7 @@ class JellyfishData {
   final int timeWindowHours;
   final bool hasAlert;
   final String? error;
+  final bool positionUnavailable;
   final List<JellyfishReport> reports;
   final DateTime? fetchedAt;
 
@@ -36,6 +37,7 @@ class JellyfishData {
     this.timeWindowHours = 72,
     this.hasAlert = false,
     this.error,
+    this.positionUnavailable = false,
     this.reports = const [],
     this.fetchedAt,
   });
@@ -68,7 +70,10 @@ class JellyfishService {
   Future<JellyfishData> fetchNearbyJellyfish() async {
     final position = await _locationService.getCurrentPosition();
     if (position == null) {
-      return const JellyfishData(error: 'Position GPS indisponible');
+      return const JellyfishData(
+        error: 'Position GPS indisponible',
+        positionUnavailable: true,
+      );
     }
 
     final trace =
