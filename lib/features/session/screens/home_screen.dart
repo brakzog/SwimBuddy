@@ -947,7 +947,7 @@ class _ReportSummary extends StatelessWidget {
 
 String _formatDistance(double? distanceKm) {
   if (distanceKm == null) return 'Distance inconnue';
-  if (distanceKm < 1) return '${(distanceKm * 1000).round()} m';
+  if (distanceKm < 1) return 'moins de 1 km';
   return '${distanceKm.toStringAsFixed(1).replaceAll('.', ',')} km';
 }
 
