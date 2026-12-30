@@ -1,6 +1,6 @@
 # ROADMAP SwimTracker
 
-État au 2026-12-30 : la version 1.1.1 est en production (réponse de Julien, sans détail par store). Tag `1.1.1` posé sur le commit `e43cc14` (`pubspec.yaml` en `1.1.1+60`). `master` et `develop` sont toutes deux sur ce commit. Étape A6 (1.1.2) codée sur `feature/a6-position-approximative`, à tester et à fusionner dans `develop` par Julien. Les branches `fixJellyApi` et `fixGps` ont été supprimées par Julien.
+État au 2026-12-30 : la version 1.1.1 est en production (réponse de Julien, sans détail par store). Tag `1.1.1` posé sur le commit `e43cc14` (`pubspec.yaml` en `1.1.1+60`). `master` et `develop` sont toutes deux sur ce commit. Étape A6 (1.1.2) codée sur `feature/a6-position-approximative`, poussée, à tester et à fusionner dans `develop` par Julien. Étape A7 (statut "favorable" sans vérification) à faire sur une branche à part. Les branches `fixJellyApi` et `fixGps` ont été supprimées par Julien.
 
 Dépôt : https://github.com/brakzog/SwimBuddy (public). Organisation Git : gitflow (sections 0 et 3).
 
@@ -168,8 +168,15 @@ Version actuelle : 1.1.1. Ne jamais publier un numéro inférieur ou égal à ce
 - [x] iOS `Info.plist` : une description d'usage HealthKit a été modifiée en 1.1.1 ("SwimTracker writes swim session data to your Health app." retirée). Vérifier que chaque clé requise existe (`NSHealthShareUsageDescription`, `NSHealthUpdateUsageDescription` si l'écriture est utilisée) et que le texte correspond à l'usage réel, sinon Apple peut refuser. Constat du 2026-12-30 : les deux clés existent, mais l'app n'écrit rien dans HealthKit et le texte de `NSHealthUpdateUsageDescription` ne le dit pas ; celui de `NSHealthShareUsageDescription` ne cite ni les séances ni la température de l'eau, pourtant lues. Textes corrigés le même jour avec l'accord de Julien : lecture seule, séances et température de l'eau citées.
 - [x] Délai de position porté de 15 à 30 s : la doc Google (`CurrentLocationRequest.Builder.setDurationMillis`) recommande une valeur aussi haute que raisonnable et situe à environ 30 s la limite au-delà de laquelle une position est improbable. Si rien n'arrive, l'accueil affiche "Position introuvable" au lieu du statut "favorable".
 - [x] Distances sous 1 km affichées "moins de 1 km" dans l'accueil.
+- [x] Pendant un signalement, bouton "Signaler cette zone" désactivé et libellé "Recherche de votre position" tant que la position est recherchée, pour éviter un doublon. Réactivé dès qu'il y a un résultat ou une erreur.
 - [x] Mettre à jour la ligne d'état en tête de fichier et le Journal.
 - Impact stores : Play (Sécurité des données : position approximative seulement ; Health Connect inchangé), App Store Connect (App Privacy). Voir `roadmap/store_forms_answers.md`.
+
+**A7. Statut "favorable" affiché ou enregistré sans vérification** (version à fixer par Julien, branche à part)
+- [ ] Séance démarrée sans position : elle est enregistrée avec le statut "favorable" (`_startSession` dans `home_screen.dart`) alors que rien n'a été vérifié.
+- [ ] Erreur Firestore : la carte méduses affiche "favorable" au lieu de signaler que la vérification a échoué.
+- [ ] Notification : distances encore en "0.4 km" (`showJellyfishAlert` dans `notification_service.dart`), à aligner sur "moins de 1 km".
+- Critères : "favorable" n'apparaît et n'est enregistré que si la vérification a réellement abouti.
 
 ### Étape B : spots favoris, objectifs (v1.2.0)
 
@@ -270,4 +277,5 @@ Julien publie lui-même sur ses comptes. Claude Code ne poste rien.
 - 2026-12-30 : todo partagée entre Julien et Claude, décisions 1 à 7 ci-dessus. Play Console : date limite du 28 janvier 2027 pour la permission de position exacte. Formulaires Play (Sécurité des données, Health Connect) et App Store (App Privacy) mis à jour par Julien. GitHub Pages passé sur `master`. Livrables rédigés : politique 1.1.2, page d'accueil, réponses aux formulaires, textes de fiche.
 - 2026-12-30 : A6 codée sur `feature/a6-position-approximative` (non fusionnée) : `ACCESS_FINE_LOCATION` retirée du manifeste, signalements arrondis à deux décimales (écart maximal calculé 0,7 km en France, inférieur au rayon d'alerte minimal de 1 km), `firestore.rules` ré-indenté sans changement de logique, aucune écriture santé trouvée dans `lib/` ni `ios/Runner`. `flutter analyze` : 24 avertissements et infos, identiques à `develop`, aucune erreur. Textes HealthKit de `Info.plist` corrigés (lecture seule). Reste : tests sur appareils, contrôle du bundle dans Play Console.
 - 2026-12-30 : A6, compléments sur la même branche : délai de position de 30 s, message "Position introuvable" sur l'accueil et au signalement, "moins de 1 km" au lieu des mètres. `flutter analyze` inchangé (24 avertissements et infos, aucune erreur). Constaté, non modifié : une séance démarrée sans position est enregistrée avec le statut "favorable" ; une erreur Firestore affiche aussi "favorable" ; la notification affiche encore des distances comme "0.4 km" ; aucun indicateur d'attente pendant l'envoi d'un signalement.
+- 2026-12-30 : A6, dernier complément : bouton de signalement bloqué pendant la recherche de position ("Recherche de votre position"). `flutter analyze` inchangé (24 avertissements et infos, aucune erreur). Étape A7 ajoutée pour le statut "favorable" sans vérification et les distances de la notification.
 - Non vérifié à ce jour : version exacte en production par store, contenu détaillé des vérifications v8 à v10 (règles Firestore, clés API, symboles Crashlytics), configuration complète du workflow Codemagic, historique git complet (50 commits récupérés), versions de `workmanager` et `home_widget`, limites de caractères des fiches dans les consoles.
