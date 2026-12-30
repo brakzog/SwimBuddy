@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:swimtracker/core/services/native_health_service.dart';
@@ -140,11 +142,13 @@ class HistoryScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Historique'),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.download_outlined),
-            tooltip: 'Importer depuis Apple Watch',
-            onPressed: () => _showImportDialog(context, ref),
-          ),
+          // Le canal natif de NativeHealthService n'existe que sur iOS.
+          if (Platform.isIOS)
+            IconButton(
+              icon: const Icon(Icons.download_outlined),
+              tooltip: 'Importer depuis Apple Watch',
+              onPressed: () => _showImportDialog(context, ref),
+            ),
         ],
       ),
       body: sessionsAsync.when(
